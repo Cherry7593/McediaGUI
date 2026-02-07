@@ -9,6 +9,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent
 import org.bukkit.event.player.PlayerInteractAtEntityEvent
 import org.bukkit.event.world.ChunkLoadEvent
+import org.bukkit.event.world.EntitiesUnloadEvent
 import org.bukkit.plugin.java.JavaPlugin
 
 class McediaListener(
@@ -94,5 +95,25 @@ class McediaListener(
     fun onChunkLoad(event: ChunkLoadEvent) {
         if (!manager.isEnabled()) return
         manager.processPendingOperations(event.chunk.world.name, event.chunk.x, event.chunk.z)
+    }
+
+    /**
+     * 当实体被卸载时，检查是否有播放器需要从缓存中保持同步
+     * 注意：这里只处理被实际删除的情况（实体不再存在）
+     */
+    @EventHandler
+    fun onEntitiesUnload(event: EntitiesUnloadEvent) {
+        if (!manager.isEnabled()) return
+        event.entities.filterIsInstance<ArmorStand>().forEach { armorStand ->
+            val customName = armorStand.customName()?.let {
+                net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(it)
+            } ?: ""
+            if (customName.startsWith(prefix)) {
+                // 如果实体被标记为无效(isDead)，说明是被真正删除了，需要清理缓存
+                if (armorStand.isDead) {
+                    manager.removeFromCache(armorStand.uniqueId)
+                }
+            }
+        }
     }
 }

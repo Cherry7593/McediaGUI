@@ -203,6 +203,14 @@ class McediaManager(private val plugin: JavaPlugin) {
     }
 
     fun deleteTemplate(playerUUID: UUID, templateId: Int): Boolean = storage?.deleteTemplate(playerUUID, templateId)?.join() ?: false
+    
+    /**
+     * 从缓存中移除播放器（用于实体被外部删除时的清理）
+     */
+    fun removeFromCache(uuid: UUID) {
+        players.remove(uuid)
+    }
+    
     fun shutdown() { storage?.close(); storage = null; players.clear() }
 }
 

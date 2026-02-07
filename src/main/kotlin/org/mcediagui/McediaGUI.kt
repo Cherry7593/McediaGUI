@@ -7,6 +7,8 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryClickEvent
+import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
@@ -146,6 +148,21 @@ class McediaGUI(private val plugin: JavaPlugin, private val manager: McediaManag
             GUIType.DISPLAY_CONFIG -> holder.editingPlayerUUID?.let { uuid -> when (slot) { 10 -> manager.updatePlayerConfig(uuid) { scale = maxOf(0.1, scale - 0.5) }; 16 -> manager.updatePlayerConfig(uuid) { scale += 0.5 }; 19 -> manager.updatePlayerConfig(uuid) { offsetX -= 0.5 }; 20 -> manager.updatePlayerConfig(uuid) { offsetY -= 0.5 }; 24 -> manager.updatePlayerConfig(uuid) { offsetY += 0.5 }; 25 -> manager.updatePlayerConfig(uuid) { offsetX += 0.5 }; 28 -> manager.updatePlayerConfig(uuid) { offsetZ -= 0.5 }; 30 -> manager.updatePlayerConfig(uuid) { offsetZ += 0.5 }; 31 -> { manager.getPlayer(uuid)?.let { openPlayerEdit(player, it) }; return } }; manager.getPlayer(uuid)?.let { openDisplayConfig(player, it) } }
             GUIType.CONFIRM_DELETE -> when (slot) { 11 -> { holder.editingPlayerUUID?.let { manager.deletePlayer(it) }; player.sendMessage("§a已删除"); openPlayerList(player) }; 15 -> holder.editingPlayerUUID?.let { manager.getPlayer(it) }?.let { openPlayerEdit(player, it) } }
         }
+    }
+
+    @EventHandler
+    fun onInventoryClose(event: InventoryCloseEvent) {
+        val player = event.player as? Player ?: return
+        val state = playerGUIState[player.uniqueId] ?: return
+        // 只有在不等待聊天输入时才清理状态
+        if (state.tempData["awaiting_input"] == null) {
+            playerGUIState.remove(player.uniqueId)
+        }
+    }
+
+    @EventHandler
+    fun onPlayerQuit(event: PlayerQuitEvent) {
+        playerGUIState.remove(event.player.uniqueId)
     }
 
     fun handleChatInput(player: Player, message: String): Boolean {
